@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fixtras — World Cup Knockout Guide</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=Barlow+Condensed:wght@400;600;700&display=swap');
+
+  :root {
+    --bg: #0a0e17;
+    --panel: #111827;
+    --border: #1e2d40;
+    --accent: #c8a847;
+    --accent2: #3b82f6;
+    --red: #ef4444;
+    --green: #22c55e;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --winner-bg: rgba(200,168,71,0.08);
+    --runner-bg: rgba(59,130,246,0.08);
+    --third-bg: rgba(100,116,139,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow Condensed', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; position: relative; z-index: 1; }
+
+  /* Header */
+  header {
+    padding: 40px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+  .header-inner { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .title-block h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.4rem, 6vw, 4.5rem);
+    letter-spacing: 0.04em;
+    line-height: 0.9;
+    color: #fff;
+  }
+  .title-block h1 span { color: var(--accent); }
+  .subtitle {
+    font-size: 0.95rem;
+    color: var(--muted);
+    margin-top: 8px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.02em;
+  }
+  .badge {
+    background: var(--accent);
+    color: #0a0e17;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    padding: 6px 14px;
+    letter-spacing: 0.08em;
+    border-radius: 2px;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 28px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 14px 20px;
+    border-radius: 4px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .dot-winner { background: var(--accent); }
+  .dot-runner { background: var(--accent2); }
+  .dot-third { background: var(--muted); }
+
+  /* Section heading */
+  .section-heading {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .section-heading::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* R32 grid */
+  .r32-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 12px;
+    margin-bottom: 40px;
+  }
+
+  .match-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .match-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    border-color: var(--accent);
+  }
+
+  .match-header {
+    background: rgba(255,255,255,0.03);
+    padding: 8px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .match-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+  .match-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .feeds-into {
+    font-size: 0.72rem;
+    color: var(--muted);
+    background: rgba(255,255,255,0.05);
+    padding: 2px 7px;
+    border-radius: 10px;
+  }
+
+  .match-body { padding: 14px; }
+
+  .team-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+    position: relative;
+  }
+  .team-row:last-child { margin-bottom: 0; }
+  .team-row.winner-row { background: var(--winner-bg); border: 1px solid rgba(200,168,71,0.2); }
+  .team-row.runner-row { background: var(--runner-bg); border: 1px solid rgba(59,130,246,0.2); }
+  .team-row.third-row { background: var(--third-bg); border: 1px solid rgba(100,116,139,0.15); border-style: dashed; }
+
+  .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    font-weight: 500;
+    padding: 2px 6px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    letter-spacing: 0.04em;
+    min-width: 42px;
+    text-align: center;
+  }
+  .tag-w { background: rgba(200,168,71,0.15); color: var(--accent); }
+  .tag-r { background: rgba(59,130,246,0.15); color: var(--accent2); }
+  .tag-t { background: rgba(100,116,139,0.15); color: var(--muted); }
+
+  .team-name {
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    flex: 1;
+  }
+
+  .vs-divider {
+    text-align: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    margin: 4px 0;
+    opacity: 0.5;
+  }
+
+  /* Path table */
+  .path-table-wrap {
+    overflow-x: auto;
+    margin-bottom: 40px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  th {
+    background: rgba(255,255,255,0.04);
+    padding: 10px 14px;
+    text-align: left;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(30,45,64,0.7);
+    vertical-align: middle;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .sf1 { border-left: 3px solid var(--accent); }
+  .sf2 { border-left: 3px solid var(--accent2); }
+
+  /* Group list */
+  .groups-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+    margin-bottom: 40px;
+  }
+  .group-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .group-card-header {
+    background: rgba(255,255,255,0.04);
+    padding: 8px 14px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .group-card-header span { color: var(--muted); font-size: 0.75rem; font-family: 'DM Mono', monospace; }
+  .group-team {
+    padding: 7px 14px;
+    border-bottom: 1px solid rgba(30,45,64,0.5);
+    font-size: 0.95rem;
+    font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .group-team:last-child { border-bottom: none; }
+  .pos { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--muted); width: 16px; flex-shrink: 0; }
+
+  /* Bracket visual */
+  .bracket-note {
+    background: rgba(200,168,71,0.07);
+    border: 1px solid rgba(200,168,71,0.2);
+    border-radius: 6px;
+    padding: 16px 20px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    margin-bottom: 40px;
+    color: var(--text);
+  }
+  .bracket-note strong { color: var(--accent); }
+
+  /* Third place note */
+  .third-note {
+    background: rgba(100,116,139,0.07);
+    border: 1px solid rgba(100,116,139,0.2);
+    border-left: 3px solid var(--muted);
+    border-radius: 0 6px 6px 0;
+    padding: 14px 18px;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    margin-bottom: 40px;
+    color: #94a3b8;
+  }
+
+  /* SF/Final section */
+  .path-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 40px;
+  }
+  @media (max-width: 700px) { .path-grid { grid-template-columns: 1fr; } }
+
+  .half-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .half-card-header {
+    padding: 12px 16px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 0.1em;
+    border-bottom: 1px solid var(--border);
+  }
+  .half-card.sf1-card .half-card-header { color: var(--accent); border-left: 4px solid var(--accent); }
+  .half-card.sf2-card .half-card-header { color: var(--accent2); border-left: 4px solid var(--accent2); }
+  .half-body { padding: 14px 16px; }
+  .path-item {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 8px 0; border-bottom: 1px solid rgba(30,45,64,0.5);
+    font-size: 0.9rem; line-height: 1.4;
+  }
+  .path-item:last-child { border-bottom: none; }
+  .path-round {
+    font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--muted);
+    min-width: 60px; padding-top: 2px; letter-spacing: 0.04em;
+  }
+  .path-desc { color: var(--text); font-weight: 600; }
+  .path-sub { color: var(--muted); font-weight: 400; font-size: 0.82rem; }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 20px 0;
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 20px;
+  }
+
+  @media (max-width: 600px) {
+    .r32-grid { grid-template-columns: 1fr; }
+    .groups-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-inner">
+      <div class="title-block">
+        <h1>FIXTRAS<br><span>WORLD CUP KNOCKOUT GUIDE</span></h1>
+        <p class="subtitle">who can play who — r32 through the final</p>
+      </div>
+      <div class="badge">48 TEAMS · 12 GROUPS</div>
+    </div>
+  </header>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="dot dot-winner"></div> Group Winner (1st)</div>
+    <div class="legend-item"><div class="dot dot-runner"></div> Runner-Up (2nd)</div>
+    <div class="legend-item"><div class="dot dot-third"></div> Best 3rd Place (8 qualify)</div>
+  </div>
+
+  <!-- Groups reference -->
+  <div class="section-heading">GROUPS AT A GLANCE</div>
+  <div class="groups-grid">
+    <div class="group-card">
+      <div class="group-card-header">GROUP A <span>Mexico City / Guadalajara</span></div>
+      <div class="group-team"><span class="pos">·</span>Mexico</div>
+      <div class="group-team"><span class="pos">·</span>South Africa</div>
+      <div class="group-team"><span class="pos">·</span>South Korea</div>
+      <div class="group-team"><span class="pos">·</span>Czech Republic</div>
+    </div>
+    <div class="group-card">
+      <div class="group-card-header">GROUP B <span>Toronto / Vancouver</span></div>
+      <div class="group-team"><span class="pos">·</span>Canada</div>
+      <div class="group-team"><span class="pos">·</span>Switzerland</div>
+      <div class="group-team"><span class="pos">·</span>Qatar</div>
+      <div class="group-team"><span class="pos">·</span>Bosnia &amp; Herzegovina</div>
+    </div>
+    <div class="group-card">
+      <div class="group-card-header">GROUP C <span>NJ / Philadelphia / Miami</span></div>
+      <div class="group-team"><span class="pos">·</span>Brazil</div>
+      <div class="group-team"><span class="pos">·</span>Morocco</div>
+      <div class="group-team"><span class="pos">·</span>Haiti</div>
+      <div class="group-team"><span class="pos">·</span>Scotland</div>
+    </div>
+    <div class="group-card">
+      <div class="group-card-header">GROUP D <span>LA / Seattle / San Francisco</span></div>
+      <div class="group-team"><span class="pos">·</span>USA</div>
+      <div class="group-team"><span class="pos">·</span>Paraguay</div>
+      <div class="group-team"><span class="pos">·</span>Australia</div>
+      <div class="group-team"><span class="pos">·</span>Türkiye</div>
+    </div>
+    <div class="group-card">
+      <div class="group-card-header">GROUP E <span>Toronto / Kansas City / NJ</span></div>
+      <div class="group-team"><span class="pos">·</span>Germany</div>
+      <div class="group-team"><span class="pos">·</span>Curaçao</div>
+      <div class="group-team"><span class="pos">·</span>Ivory Coast</div>
+      <div class="group-team"><span class="pos">·</span>Ecuador</div>
+    </div>
+    <div class="group-card">
+      <div class="group-card-header">GROUP F <span>Houston / Arlington / Kansas City</span></div>
+      <div class="group-team"><span class="pos">·</span>Netherlands</div>
+      <div class="group-team"><span class="pos">·</span>Japan</div>
+      <div class="group-team"><span class="pos">·</span>Tunisia</div>
+      <div class="group-team"><span class="pos">·</span>Sweden</div>
+    </div>
+    <div class="group-card">
+      <div class="group-card-header">GROUP G <span>Seattle / LA / Atlanta</span></div>
+      <div class="group-team"><span class="pos">·</span>Belgium</div>
+      <div class="group-team"><span class="pos">·</span>Egypt</div>
+      <div class="group-team"><span class="pos">·</span>Iran</div>
+      <div class="group-team"><span class="pos">·</span>New Zealand</div>
+    </div>
+    <div class="group-card">
+      <div class="group-card-header">GROUP H <span>Miami / Atlanta / Arlington</span></div>
+      <div class="group-team"><span class="pos">·</span>Spain</div>
+      <div class="group-team"><span class="pos">·</span>Cabo Verde</div>
+      <div class="group-team"><span class="pos">·</span>Saudi Arabia</div>
+      <div class="group-team"><span class="pos">·</span>Uruguay</div>
+    </div>
+    <div class="group-card">
+      <div class="group-card-header">GROUP I <span>NJ / Philadelphia / Arlington</span></div>
+      <div class="group-team"><span class="pos">·</span>France</div>
+      <div class="group-team"><span class="pos">·</span>Senegal</div>
+      <div class="group-team"><span class="pos">·</span>Norway</div>
+      <div class="group-team"><span class="pos">·</span>Iraq</div>
+    </div>
+    <div class="group-card">
+      <div class="group-card-header">GROUP J <span>Houston / Arlington / Miami</span></div>
+      <div class="group-team"><span class="pos">·</span>Argentina</div>
+      <div class="group-team"><span class="pos">·</span>Algeria</div>
+      <div class="group-team"><span class="pos">·</span>Austria</div>
+      <div class="group-team"><span class="pos">·</span>Jordan</div>
+    </div>
+    <div class="group-card">
+      <div class="group-card-header">GROUP K <span>Vancouver / Toronto / Philadelphia</span></div>
+      <div class="group-team"><span class="pos">·</span>Portugal</div>
+      <div class="group-team"><span class="pos">·</span>Uzbekistan</div>
+      <div class="group-team"><span class="pos">·</span>Colombia</div>
+      <div class="group-team"><span class="pos">·</span>DR Congo</div>
+    </div>
+    <div class="group-card">
+      <div class="group-card-header">GROUP L <span>Arlington / Boston / New York</span></div>
+      <div class="group-team"><span class="pos">·</span>England</div>
+      <div class="group-team"><span class="pos">·</span>Croatia</div>
+      <div class="group-team"><span class="pos">·</span>Ghana</div>
+      <div class="group-team"><span class="pos">·</span>Panama</div>
+    </div>
+  </div>
+
+  <!-- R32 Fixtures -->
+  <div class="section-heading">ROUND OF 32 — ALL 16 FIXTURES</div>
+
+  <div class="bracket-note">
+    <strong>How it works:</strong> 12 group winners + 12 runners-up + 8 best 3rd-place teams = 32 teams. Group winners always face either a runner-up or a 3rd-place team — never another group winner. No team can face their own group opponent in the R32. The 3rd-place matchups follow <strong>495 preset FIFA scenarios</strong> depending on which 8 groups produce qualifying 3rd-place finishers.
+  </div>
+
+  <div class="r32-grid">
+
+    <!-- R32-1 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 1</span>
+        <span class="feeds-into">→ R16-A → QF1 → SF1</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row runner-row">
+          <span class="tag tag-r">2A</span>
+          <span class="team-name">2nd · Group A</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row runner-row">
+          <span class="tag tag-r">2B</span>
+          <span class="team-name">2nd · Group B</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-2 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 2</span>
+        <span class="feeds-into">→ R16-A → QF1 → SF1</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row winner-row">
+          <span class="tag tag-w">1F</span>
+          <span class="team-name">1st · Group F</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row runner-row">
+          <span class="tag tag-r">2C</span>
+          <span class="team-name">2nd · Group C</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-3 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 3</span>
+        <span class="feeds-into">→ R16-B → QF1 → SF1</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row winner-row">
+          <span class="tag tag-w">1E</span>
+          <span class="team-name">1st · Group E</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row third-row">
+          <span class="tag tag-t">3RD</span>
+          <span class="team-name">Best 3rd (A/B/C/D/F)*</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-4 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 4</span>
+        <span class="feeds-into">→ R16-B → QF1 → SF1</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row winner-row">
+          <span class="tag tag-w">1I</span>
+          <span class="team-name">1st · Group I</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row third-row">
+          <span class="tag tag-t">3RD</span>
+          <span class="team-name">Best 3rd (C/D/F/G/H)*</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-5 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 5</span>
+        <span class="feeds-into">→ R16-C → QF2 → SF1</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row winner-row">
+          <span class="tag tag-w">1C</span>
+          <span class="team-name">1st · Group C</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row runner-row">
+          <span class="tag tag-r">2F</span>
+          <span class="team-name">2nd · Group F</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-6 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 6</span>
+        <span class="feeds-into">→ R16-C → QF2 → SF1</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row runner-row">
+          <span class="tag tag-r">2E</span>
+          <span class="team-name">2nd · Group E</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row runner-row">
+          <span class="tag tag-r">2I</span>
+          <span class="team-name">2nd · Group I</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-7 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 7</span>
+        <span class="feeds-into">→ R16-D → QF2 → SF1</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row winner-row">
+          <span class="tag tag-w">1A</span>
+          <span class="team-name">1st · Group A</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row third-row">
+          <span class="tag tag-t">3RD</span>
+          <span class="team-name">Best 3rd (C/E/F/H/I)*</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-8 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 8</span>
+        <span class="feeds-into">→ R16-D → QF2 → SF1</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row winner-row">
+          <span class="tag tag-w">1L</span>
+          <span class="team-name">1st · Group L</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row third-row">
+          <span class="tag tag-t">3RD</span>
+          <span class="team-name">Best 3rd (E/H/I/J/K)*</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-9 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 9</span>
+        <span class="feeds-into">→ R16-E → QF3 → SF2</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row winner-row">
+          <span class="tag tag-w">1H</span>
+          <span class="team-name">1st · Group H</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row runner-row">
+          <span class="tag tag-r">2J</span>
+          <span class="team-name">2nd · Group J</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-10 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 10</span>
+        <span class="feeds-into">→ R16-E → QF3 → SF2</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row runner-row">
+          <span class="tag tag-r">2K</span>
+          <span class="team-name">2nd · Group K</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row runner-row">
+          <span class="tag tag-r">2L</span>
+          <span class="team-name">2nd · Group L</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-11 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 11</span>
+        <span class="feeds-into">→ R16-F → QF3 → SF2</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row winner-row">
+          <span class="tag tag-w">1D</span>
+          <span class="team-name">1st · Group D</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row third-row">
+          <span class="tag tag-t">3RD</span>
+          <span class="team-name">Best 3rd (B/E/F/I/J)*</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-12 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 12</span>
+        <span class="feeds-into">→ R16-F → QF3 → SF2</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row winner-row">
+          <span class="tag tag-w">1G</span>
+          <span class="team-name">1st · Group G</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row third-row">
+          <span class="tag tag-t">3RD</span>
+          <span class="team-name">Best 3rd (A/E/H/I/J)*</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-13 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 13</span>
+        <span class="feeds-into">→ R16-G → QF4 → SF2</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row winner-row">
+          <span class="tag tag-w">1J</span>
+          <span class="team-name">1st · Group J</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row runner-row">
+          <span class="tag tag-r">2H</span>
+          <span class="team-name">2nd · Group H</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-14 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 14</span>
+        <span class="feeds-into">→ R16-G → QF4 → SF2</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row runner-row">
+          <span class="tag tag-r">2D</span>
+          <span class="team-name">2nd · Group D</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row runner-row">
+          <span class="tag tag-r">2G</span>
+          <span class="team-name">2nd · Group G</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-15 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 15</span>
+        <span class="feeds-into">→ R16-H → QF4 → SF2</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row winner-row">
+          <span class="tag tag-w">1B</span>
+          <span class="team-name">1st · Group B</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row third-row">
+          <span class="tag tag-t">3RD</span>
+          <span class="team-name">Best 3rd (E/F/G/I/J)*</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- R32-16 -->
+    <div class="match-card">
+      <div class="match-header">
+        <span class="match-num">R32 · MATCH 16</span>
+        <span class="feeds-into">→ R16-H → QF4 → SF2</span>
+      </div>
+      <div class="match-body">
+        <div class="team-row winner-row">
+          <span class="tag tag-w">1K</span>
+          <span class="team-name">1st · Group K</span>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-row third-row">
+          <span class="tag tag-t">3RD</span>
+          <span class="team-name">Best 3rd (A/B/D/H/K)*</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 3rd place note -->
+  <div class="third-note">
+    <strong>* 3rd-place assignments:</strong> FIFA has 495 pre-set scenarios (Annex C of tournament regulations). The exact 3rd-place opponent for each group winner is determined automatically once the 8 qualifying 3rd-place teams are confirmed. Groups listed in brackets show which groups' 3rd-place finishers can fill that slot. A 3rd-place team can never face the winner of their own group.
+  </div>
+
+  <!-- Path to Final -->
+  <div class="section-heading">FULL PATH TO THE FINAL</div>
+
+  <div class="path-grid">
+    <div class="half-card sf1-card">
+      <div class="half-card-header">⬤ SEMI-FINAL 1 SIDE</div>
+      <div class="half-body">
+        <div class="path-item">
+          <span class="path-round">R16-A</span>
+          <div><div class="path-desc">Winner M1 vs Winner M2</div><div class="path-sub">(2A/2B side vs 1F/2C side)</div></div>
+        </div>
+        <div class="path-item">
+          <span class="path-round">R16-B</span>
+          <div><div class="path-desc">Winner M3 vs Winner M4</div><div class="path-sub">(1E vs 3rd) and (1I vs 3rd)</div></div>
+        </div>
+        <div class="path-item">
+          <span class="path-round">QF1</span>
+          <div><div class="path-desc">Winner R16-A vs Winner R16-B</div><div class="path-sub">Groups A, B, C, E, F, I</div></div>
+        </div>
+        <div class="path-item">
+          <span class="path-round">R16-C</span>
+          <div><div class="path-desc">Winner M5 vs Winner M6</div><div class="path-sub">(1C/2F) vs (2E/2I)</div></div>
+        </div>
+        <div class="path-item">
+          <span class="path-round">R16-D</span>
+          <div><div class="path-desc">Winner M7 vs Winner M8</div><div class="path-sub">(1A vs 3rd) and (1L vs 3rd)</div></div>
+        </div>
+        <div class="path-item">
+          <span class="path-round">QF2</span>
+          <div><div class="path-desc">Winner R16-C vs Winner R16-D</div><div class="path-sub">Groups A, C, E, F, I, L</div></div>
+        </div>
+        <div class="path-item">
+          <span class="path-round">SF1</span>
+          <div><div class="path-desc">Winner QF1 vs Winner QF2</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="half-card sf2-card">
+      <div class="half-card-header">⬤ SEMI-FINAL 2 SIDE</div>
+      <div class="half-body">
+        <div class="path-item">
+          <span class="path-round">R16-E</span>
+          <div><div class="path-desc">Winner M9 vs Winner M10</div><div class="path-sub">(1H/2J) vs (2K/2L)</div></div>
+        </div>
+        <div class="path-item">
+          <span class="path-round">R16-F</span>
+          <div><div class="path-desc">Winner M11 vs Winner M12</div><div class="path-sub">(1D vs 3rd) and (1G vs 3rd)</div></div>
+        </div>
+        <div class="path-item">
+          <span class="path-round">QF3</span>
+          <div><div class="path-desc">Winner R16-E vs Winner R16-F</div><div class="path-sub">Groups D, G, H, J, K, L</div></div>
+        </div>
+        <div class="path-item">
+          <span class="path-round">R16-G</span>
+          <div><div class="path-desc">Winner M13 vs Winner M14</div><div class="path-sub">(1J/2H) vs (2D/2G)</div></div>
+        </div>
+        <div class="path-item">
+          <span class="path-round">R16-H</span>
+          <div><div class="path-desc">Winner M15 vs Winner M16</div><div class="path-sub">(1B vs 3rd) and (1K vs 3rd)</div></div>
+        </div>
+        <div class="path-item">
+          <span class="path-round">QF4</span>
+          <div><div class="path-desc">Winner R16-G vs Winner R16-H</div><div class="path-sub">Groups B, D, G, H, J, K</div></div>
+        </div>
+        <div class="path-item">
+          <span class="path-round">SF2</span>
+          <div><div class="path-desc">Winner QF3 vs Winner QF4</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bracket split table -->
+  <div class="section-heading">WHO CAN MEET WHEN — BY GROUP</div>
+
+  <div class="path-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>GROUP</th>
+          <th>WINNER (1ST) PATH</th>
+          <th>RUNNER-UP (2ND) PATH</th>
+          <th>EARLIEST POSSIBLE MEETING</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="sf2" style="color:var(--accent)">Group B</td><td>R32-15 → R16-H → QF4 → <strong>SF2</strong></td><td>R32-1 → R16-A → QF1 → <strong>SF1</strong></td><td style="color:var(--red)">FINAL only</td></tr>
+        <tr><td class="sf2" style="color:var(--accent)">Group L</td><td>R32-8 → R16-D → QF2 → <strong>SF1</strong></td><td>R32-10 → R16-E → QF3 → <strong>SF2</strong></td><td style="color:var(--red)">FINAL only</td></tr>
+        <tr><td class="sf1" style="color:var(--accent)">Group A</td><td>R32-7 → R16-D → QF2 → SF1</td><td>R32-1 → R16-A → QF1 → SF1</td><td style="color:var(--accent)">Semi-Final 1</td></tr>
+        <tr><td class="sf1" style="color:var(--accent)">Group C</td><td>R32-5 → R16-C → QF2 → SF1</td><td>R32-2 → R16-A → QF1 → SF1</td><td style="color:var(--accent)">Semi-Final 1</td></tr>
+        <tr><td class="sf1" style="color:var(--accent)">Group E</td><td>R32-3 → R16-B → QF1 → SF1</td><td>R32-6 → R16-C → QF2 → SF1</td><td style="color:var(--accent)">Semi-Final 1</td></tr>
+        <tr><td class="sf1" style="color:var(--accent)">Group F</td><td>R32-2 → R16-A → QF1 → SF1</td><td>R32-5 → R16-C → QF2 → SF1</td><td style="color:var(--accent)">Semi-Final 1</td></tr>
+        <tr><td class="sf1" style="color:var(--accent)">Group I</td><td>R32-4 → R16-B → QF1 → SF1</td><td>R32-6 → R16-C → QF2 → SF1</td><td style="color:var(--accent)">Semi-Final 1</td></tr>
+        <tr><td style="color:var(--accent2)">Group D</td><td>R32-11 → R16-F → QF3 → SF2</td><td>R32-14 → R16-G → QF4 → SF2</td><td style="color:var(--accent2)">Semi-Final 2</td></tr>
+        <tr><td style="color:var(--accent2)">Group G</td><td>R32-12 → R16-F → QF3 → SF2</td><td>R32-14 → R16-G → QF4 → SF2</td><td style="color:var(--accent2)">Semi-Final 2</td></tr>
+        <tr><td style="color:var(--accent2)">Group H</td><td>R32-9 → R16-E → QF3 → SF2</td><td>R32-13 → R16-G → QF4 → SF2</td><td style="color:var(--accent2)">Semi-Final 2</td></tr>
+        <tr><td style="color:var(--accent2)">Group J</td><td>R32-13 → R16-G → QF4 → SF2</td><td>R32-9 → R16-E → QF3 → SF2</td><td style="color:var(--accent2)">Semi-Final 2</td></tr>
+        <tr><td style="color:var(--accent2)">Group K</td><td>R32-16 → R16-H → QF4 → SF2</td><td>R32-10 → R16-E → QF3 → SF2</td><td style="color:var(--accent2)">Semi-Final 2</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="bracket-note" style="border-color:rgba(59,130,246,0.25); background:rgba(59,130,246,0.06);">
+    <strong>Key split:</strong> Groups B and L are the only groups where the winner and runner-up land on <em>opposite sides</em> of the entire bracket — they cannot meet until the Final. All other groups have their winner &amp; runner-up on the same semi-final side, meaning they <em>could</em> meet in a semi-final if both advance that far. Teams from any group can never meet before the R16.
+  </div>
+
+  <footer>
+    data: FIFA 2026 tournament regulations · bracket structure via wc2026.app · espn · built june 2026
+  </footer>
+
+</div>
+</body>
+</html>
